@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biodata Siswa &amp; Guru</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --diamond-light: #e0f7fa;
+      --diamond-soft: #bae6fd;
+      --diamond-main: #0284c7;
+      --diamond-dark: #0369a1;
+      --gold-light: #fef3c7;
+      --gold-main: #f59e0b;
+      --gold-dark: #b45309;
+      --bg-dark: #0b1120;
+      --card-bg: #111827;
+      --card-border: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--diamond-soft), var(--gold-main));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      margin: 0 0 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 10px;
+      padding: 10px 14px;
+      cursor: pointer;
+      border: 1px solid var(--gold-main);
+      background: linear-gradient(135deg, var(--gold-main), var(--gold-dark));
+      color: #fff;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    button.secondary {
+      background: var(--card-bg);
+      color: var(--diamond-soft);
+      border: 1px solid var(--diamond-main);
+    }
+
+    button.danger {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fecaca;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(2, 132, 199, 0.18);
+      color: var(--diamond-soft);
+      border: 1px solid var(--diamond-main);
+    }
+
+    .status-pill.guru-active {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--gold-light);
+      border-color: var(--gold-main);
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text-main);
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--gold-main);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .filter-row select {
+      margin-bottom: 0;
+    }
+
+    .count-info {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 10px 0 16px;
+    }
+
+    .panel {
+      display: none;
+      background: var(--card-bg);
+      border: 1.5px solid var(--gold-main);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel.show {
+      display: block;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      color: var(--gold-light);
+    }
+
+    .panel label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--diamond-soft);
+      margin-bottom: 4px;
+    }
+
+    .cards {
+      display: grid;
+      gap: 16px;
+    }
+
+    .profile-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-banner {
+      height: 54px;
+      position: relative;
+    }
+
+    .card-banner.siswa {
+      background: linear-gradient(90deg, var(--diamond-dark), var(--diamond-main), #38bdf8);
+    }
+
+    .card-banner.guru {
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold-main), #fbbf24);
+    }
+
+    .card-body {
+      padding: 0 18px 18px;
+      text-align: center;
+    }
+
+    .avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      margin: -36px auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      border: 3px solid var(--card-bg);
+      position: relative;
+      z-index: 2;
+    }
+
+    .avatar.siswa {
+      background: var(--diamond-light);
+      color: var(--diamond-dark);
+    }
+
+    .avatar.guru {
+      background: var(--gold-light);
+      color: var(--gold-dark);
+    }
+
+    .role-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .role-tag.siswa {
+      background: rgba(2, 132, 199, 0.2);
+      color: var(--diamond-soft);
+      border: 1px solid var(--diamond-main);
+    }
+
+    .role-tag.guru {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--gold-light);
+      border: 1px solid var(--gold-main);
+    }
+
+    .card-name {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .card-id {
+      margin: 4px 0 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-top: 1px solid var(--card-border);
+      font-size: 14px;
+      text-align: left;
+    }
+
+    .meta-label {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .meta-val {
+      color: var(--text-main);
+      font-weight: 600;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .card-actions {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .empty-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Biodata Siswa &amp; Guru</h1>
+    <p class="subtitle">Cari biodata siswa atau guru berdasarkan nama atau nomor induk.</p>
+
+    <div class="toolbar">
+      <button type="button" id="btnToggleGuru">Login guru</button>
+      <span class="status-pill" id="modeBadge">Mode Pengunjung</span>
+    </div>
+
+    <!-- Form Login Guru -->
+    <div class="panel" id="loginPanel">
+      <h2>Akses Mode Guru</h2>
+      <label for="pinGuru">Masukkan PIN Guru (default: 1234)</label>
+      <input type="password" id="pinGuru" placeholder="Masukkan PIN..." />
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btnMasukGuru">Masuk Mode Guru</button>
+        <button type="button" class="secondary" id="btnBatalLogin">Batal</button>
+      </div>
+    </div>
+
+    <!-- Form Tambah Biodata (Aktif saat Mode Guru) -->
+    <form class="panel" id="biodataForm">
+      <h2>Tambah Biodata (Mode Guru Aktif)</h2>
+
+      <label for="role">Peran</label>
+      <select id="role" required>
+        <option value="siswa">Siswa</option>
+        <option value="guru">Guru</option>
+      </select>
+
+      <label for="nama_lengkap">Nama Lengkap</label>
+      <input type="text" id="nama_lengkap" required placeholder="Contoh: Budi Santoso / Bu Ratna" />
+
+      <label for="nomor_induk" id="labelNomorInduk">NIS / NISN</label>
+      <input type="text" id="nomor_induk" required placeholder="Contoh: 1001 atau 198501012010012001" />
+
+      <label for="kelas_atau_mapel" id="labelKelasMapel">Kelas</label>
+      <input type="text" id="kelas_atau_mapel" required placeholder="Contoh: X-A atau Matematika" />
+
+      <label for="no_hp">No. HP</label>
+      <input type="text" id="no_hp" placeholder="Contoh: 081234567890" />
+
+      <label for="alamat">Alamat</label>
+      <input type="text" id="alamat" placeholder="Contoh: Jl. Merdeka No. 10" />
+
+      <button type="submit">Simpan Biodata</button>
+    </form>
+
+    <!-- Pencarian & Filter -->
+    <input
+      type="text"
+      id="cariInput"
+      placeholder="Cari nama, NIS/NISN, NIP, kelas, atau mapel..."
+    />
+
+    <div class="filter-row">
+      <select id="filterRole">
+        <option value="semua">Semua (Siswa &amp; Guru)</option>
+        <option value="siswa">Hanya Siswa</option>
+        <option value="guru">Hanya Guru</option>
+      </select>
+
+      <select id="filterKelompok">
+        <option value="">Semua Kelas / Mapel</option>
+      </select>
+    </div>
+
+    <div class="count-info" id="countInfo">Memuat data...</div>
+
+    <div class="cards" id="cardsContainer">
+      <div class="empty-box">Memuat biodata...</div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://zzsvutitletmvkjeowfg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_-_JDWEC22zr34VzRtd8O7w_17l79eXs";
+    const PIN_GURU = "1234"; // Ganti sesuai PIN guru yang kamu mau
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let isGuruMode = false;
+    let semuaData = [];
+
+    const btnToggleGuru = document.getElementById("btnToggleGuru");
+    const modeBadge = document.getElementById("modeBadge");
+    const loginPanel = document.getElementById("loginPanel");
+    const pinGuruInput = document.getElementById("pinGuru");
+    const btnMasukGuru = document.getElementById("btnMasukGuru");
+    const btnBatalLogin = document.getElementById("btnBatalLogin");
+
+    const form = document.getElementById("biodataForm");
+    const roleSelect = document.getElementById("role");
+    const labelNomorInduk = document.getElementById("labelNomorInduk");
+    const labelKelasMapel = document.getElementById("labelKelasMapel");
+
+    const cariInput = document.getElementById("cariInput");
+    const filterRole = document.getElementById("filterRole");
+    const filterKelompok = document.getElementById("filterKelompok");
+    const countInfo = document.getElementById("countInfo");
+    const cardsContainer = document.getElementById("cardsContainer");
+
+    function updateFormLabels() {
+      if (roleSelect.value === "guru") {
+        labelNomorInduk.textContent = "NIP / NUPTK";
+        labelKelasMapel.textContent = "Mata Pelajaran";
+      } else {
+        labelNomorInduk.textContent = "NIS / NISN";
+        labelKelasMapel.textContent = "Kelas";
+      }
+    }
+
+    roleSelect.addEventListener("change", updateFormLabels);
+
+    btnToggleGuru.addEventListener("click", () => {
+      if (isGuruMode) {
+        isGuruMode = false;
+        form.classList.remove("show");
+        btnToggleGuru.textContent = "Login guru";
+        modeBadge.textContent = "Mode Pengunjung";
+        modeBadge.classList.remove("guru-active");
+        renderCards();
+      } else {
+        loginPanel.classList.toggle("show");
+        pinGuruInput.focus();
+      }
+    });
+
+    btnBatalLogin.addEventListener("click", () => {
+      loginPanel.classList.remove("show");
+      pinGuruInput.value = "";
+    });
+
+    btnMasukGuru.addEventListener("click", () => {
+      if (pinGuruInput.value.trim() === PIN_GURU) {
+        isGuruMode = true;
+        loginPanel.classList.remove("show");
+        pinGuruInput.value = "";
+        form.classList.add("show");
+        btnToggleGuru.textContent = "Logout guru";
+        modeBadge.textContent = "Mode Guru Aktif";
+        modeBadge.classList.add("guru-active");
+        updateFormLabels();
+        renderCards();
+      } else {
+        alert("PIN guru salah!");
+      }
+    });
+
+    function isiOpsiKelompok(data) {
+      const nilaiSekarang = filterKelompok.value;
+      const daftarUnik = [...new Set(
+        data
+          .map((d) => (d.kelas_atau_mapel || "").trim())
+          .filter(Boolean)
+      )].sort((a, b) => a.localeCompare(b, "id"));
+
+      filterKelompok.innerHTML = `<option value="">Semua Kelas / Mapel</option>` +
+        daftarUnik.map((k) => `<option value="${escapeAttr(k)}">${escapeHtml(k)}</option>`).join("");
+
+      if (daftarUnik.includes(nilaiSekarang)) {
+        filterKelompok.value = nilaiSekarang;
+      }
+    }
+
+    async function muatBiodata() {
+      const { data, error } = await db
+        .from("biodata")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        countInfo.textContent = "Gagal memuat data";
+        cardsContainer.innerHTML = `<div class="empty-box">Gagal memuat data dari Supabase: ${escapeHtml(error.message)}</div>`;
+        return;
+      }
+
+      semuaData = data || [];
+      isiOpsiKelompok(semuaData);
+      renderCards();
+    }
+
+    function renderCards() {
+      const q = cariInput.value.trim().toLowerCase();
+      const roleDipilih = filterRole.value;
+      const kelompokDipilih = filterKelompok.value;
+
+      const hasil = semuaData.filter((item) => {
+        const roleCocok = roleDipilih === "semua" || item.role === roleDipilih;
+        const kelompokCocok = !kelompokDipilih || (item.kelas_atau_mapel || "") === kelompokDipilih;
+        const teksCocok = !q || [
+          item.nama_lengkap,
+          item.nomor_induk,
+          item.kelas_atau_mapel,
+          item.no_hp,
+          item.alamat,
+          item.role
+        ].some((val) => String(val || "").toLowerCase().includes(q));
+
+        return roleCocok && kelompokCocok && teksCocok;
+      });
+
+      countInfo.textContent = `${hasil.length} dari ${semuaData.length} data biodata`;
+
+      if (!hasil.length) {
+        cardsContainer.innerHTML = `<div class="empty-box">Tidak ada data biodata yang cocok.</div>`;
+        return;
+      }
+
+      cardsContainer.innerHTML = hasil.map((item) => {
+        const isGuru = item.role === "guru";
+        const roleClass = isGuru ? "guru" : "siswa";
+        const labelId = isGuru ? "NIP / NUPTK" : "NIS / NISN";
+        const labelKelompok = isGuru ? "Mata Pelajaran" : "Kelas";
+        const inisial = (item.nama_lengkap || "?").trim().charAt(0).toUpperCase();
+
+        return `
+          <article class="profile-card">
+            <div class="card-banner ${roleClass}"></div>
+            <div class="card-body">
+              <div class="avatar ${roleClass}">${escapeHtml(inisial)}</div>
+              <span class="role-tag ${roleClass}">${isGuru ? "GURU" : "SISWA"}</span>
+              <h3 class="card-name">${escapeHtml(item.nama_lengkap)}</h3>
+              <p class="card-id">${labelId} ${escapeHtml(item.nomor_induk)}</p>
+
+              <div class="meta-row">
+                <span class="meta-label">${labelKelompok}</span>
+                <span class="meta-val">${escapeHtml(item.kelas_atau_mapel || "-")}</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">No. HP</span>
+                <span class="meta-val">${escapeHtml(item.no_hp || "-")}</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-label">Alamat</span>
+                <span class="meta-val">${escapeHtml(item.alamat || "-")}</span>
+              </div>
+
+              ${isGuruMode ? `
+                <div class="card-actions">
+                  <button type="button" class="danger" onclick="hapusBiodata('${escapeAttr(String(item.id))}')">Hapus</button>
+                </div>
+              ` : ""}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isGuruMode) {
+        alert("Silakan login mode guru terlebih dahulu.");
+        return;
+      }
+
+      const payload = {
+        role: roleSelect.value,
+        nama_lengkap: document.getElementById("nama_lengkap").value.trim(),
+        nomor_induk: document.getElementById("nomor_induk").value.trim(),
+        kelas_atau_mapel: document.getElementById("kelas_atau_mapel").value.trim(),
+        no_hp: document.getElementById("no_hp").value.trim(),
+        alamat: document.getElementById("alamat").value.trim()
+      };
+
+      const { error } = await db.from("biodata").insert([payload]);
+      if (error) {
+        alert("Gagal menyimpan: " + error.message);
+        return;
+      }
+
+      form.reset();
+      updateFormLabels();
+      muatBiodata();
+    });
+
+    window.hapusBiodata = async function(id) {
+      if (!isGuruMode) return;
+      if (!confirm("Yakin mau menghapus data ini?")) return;
+
+      const { error } = await db.from("biodata").delete().eq("id", id);
+      if (error) {
+        alert("Gagal menghapus: " + error.message);
+        return;
+      }
+      muatBiodata();
+    };
+
+    cariInput.addEventListener("input", renderCards);
+    filterRole.addEventListener("change", renderCards);
+    filterKelompok.addEventListener("change", renderCards);
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    muatBiodata();
+  </script>
+</body>
+</html>
